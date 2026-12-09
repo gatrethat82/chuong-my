@@ -1,0 +1,10 @@
+{
+  "appId": "vn.chuongmy.gis",
+  "appName": "Chương Mỹ GIS",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#0f172a"
+  }
+}

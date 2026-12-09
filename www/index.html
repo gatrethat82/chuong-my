@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Chương Mỹ GIS - Quản Lý Tuyến Đường & Số Nhà</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./vendor/leaflet.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Floating Header & Smart Search -->
+    <header class="top-bar">
+      <div class="brand-search-card">
+        <div class="brand-row">
+          <div class="brand-badge">
+            <span class="brand-dot"></span>
+            <div>
+              <div class="brand-title">GIS ĐÔ THỊ PHƯỜNG CHƯƠNG MỸ</div>
+              <div class="brand-sub" id="headerStats">Đang tải dữ liệu bình đồ VN-2000...</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="account-pill-btn" id="btnAccount" title="Tài khoản & Phân quyền">
+              <span id="accountPillText">👤 Đăng nhập</span>
+              <span id="headerPendingBadge" class="pill-badge hidden">0</span>
+            </button>
+            <button class="icon-btn" id="btnBasemap" title="Đổi nền bản đồ vệ tinh">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+          </button>
+          </div>
+        </div>
+
+        <div class="search-box">
+          <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Tìm đường, ngõ, ngách, số nhà (VD: 105 Yên Khê, Lê Ngô Cát)..."
+            autocomplete="off"
+          />
+          <button id="btnClearSearch" class="clear-btn hidden" aria-label="Xóa">✕</button>
+        </div>
+
+        <!-- Search Autocomplete Dropdown -->
+        <div id="searchResults" class="search-results hidden"></div>
+      </div>
+
+      <!-- Horizontal Quick Layer Filter Chips -->
+      <div class="layer-chips" id="layerChips">
+        <button class="chip active chip-duong" data-layer="DUONG">
+          <span class="dot"></span>Đường <b id="cntDuong">302</b>
+        </button>
+        <button class="chip active chip-ngo" data-layer="NGO">
+          <span class="dot"></span>Ngõ <b id="cntNgo">2000</b>
+        </button>
+        <button class="chip active chip-ngach" data-layer="NGACH">
+          <span class="dot"></span>Ngách <b id="cntNgach">368</b>
+        </button>
+        <button class="chip active chip-hem" data-layer="HEM">
+          <span class="dot"></span>Hẻm <b id="cntHem">113</b>
+        </button>
+        <button class="chip active chip-sonha" data-layer="SONHA">
+          <span class="dot"></span>Số nhà <b id="cntHouses">25.7k</b>
+        </button>
+        <button class="chip active chip-lights" data-layer="LIGHTS">
+          <span class="dot"></span>💡 Đèn CS <b id="cntLights">48</b>
+        </button>
+        <button class="chip active chip-infra" data-layer="ASSETS">
+          <span class="dot"></span>Biển báo & Cây
+        </button>
+        <button class="chip active chip-landmark" data-layer="LANDMARKS">
+          <span class="dot"></span>Địa danh
+        </button>
+      </div>
+    </header>
+
+    <!-- Basemap Switcher Popover -->
+    <div id="basemapMenu" class="basemap-menu hidden">
+      <div class="menu-title">Chọn lớp nền bản đồ (Miễn phí)</div>
+      <button class="bm-option active" data-bm="google_sat">
+        <span>🛰️ Ảnh vệ tinh Google (Rõ mái nhà & số nhà)</span>
+      </button>
+      <button class="bm-option" data-bm="google_hybrid">
+        <span>🗺️ Vệ tinh + Nhãn Google Maps (Hybrid)</span>
+      </button>
+      <button class="bm-option" data-bm="esri_sat">
+        <span>🌍 Ảnh vệ tinh Esri World Imagery</span>
+      </button>
+      <button class="bm-option" data-bm="osm">
+        <span>🛣️ Bản đồ Giao thông OpenStreetMap</span>
+      </button>
+    </div>
+
+    <!-- Main Satellite Map -->
+    <div id="map"></div>
+
+    <!-- Zoom Hint Pill for 25,783 House Numbers -->
+    <div id="zoomHint" class="zoom-hint">
+      🔍 Phóng to thêm để hiện chi tiết 25.783 số nhà trên mái nhà
+    </div>
+
+    <!-- Survey Mode Banner -->
+    <div id="surveyBanner" class="survey-banner hidden">
+      <span>📍 Chạm vào vị trí bất kỳ trên bản đồ vệ tinh để ghim điểm khảo sát mới</span>
+      <button id="btnCancelSurvey">Hủy</button>
+    </div>
+
+    <!-- Floating Right Map Controls -->
+    <div class="fab-stack">
+      <button class="fab" id="btnMyLocation" title="Định vị GPS của tôi">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path>
+          <circle cx="12" cy="12" r="8"></circle>
+        </svg>
+      </button>
+      <button class="fab" id="btnHomeExtent" title="Về toàn cảnh Phường Chương Mỹ">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Slide-up Bottom Sheet: Route 7-Category Detail / House Detail / Catalog / Stats -->
+    <section id="bottomSheet" class="bottom-sheet hidden">
+      <div class="sheet-handle-bar" id="sheetDragHandle">
+        <div class="sheet-pill"></div>
+      </div>
+      <div id="sheetContent" class="sheet-content"></div>
+    </section>
+
+    <!-- Bottom Mobile App Tab Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="map">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+          <line x1="8" y1="2" x2="8" y2="18"></line>
+          <line x1="16" y1="6" x2="16" y2="22"></line>
+        </svg>
+        <span>Bản đồ</span>
+      </button>
+      <button class="nav-item" data-tab="routes">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        <span>Danh mục tuyến</span>
+      </button>
+      <button class="nav-item" data-tab="survey">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="16"></line>
+          <line x1="8" y1="12" x2="16" y2="12"></line>
+        </svg>
+        <span>Khảo sát GPS</span>
+      </button>
+      <button class="nav-item" data-tab="approvals" id="navApprovalsBtn" style="position:relative;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 11l3 3L22 4"></path>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+        <span id="navApprovalsLabel">Duyệt</span>
+        <span id="navPendingBadge" class="nav-badge hidden">0</span>
+      </button>
+      <button class="nav-item" data-tab="stats">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span>Thống kê</span>
+      </button>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="./vendor/leaflet.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

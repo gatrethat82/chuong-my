@@ -1,0 +1,55 @@
+name: Build iOS IPA (Chuong My GIS)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Capacitor & Sync iOS Platform
+        run: |
+          npm install
+          npx cap add ios
+          npx cap sync ios
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'Định vị GPS khảo sát tuyến đường và số nhà Phường Chương Mỹ'" "$PLIST" || \
+            /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription 'Định vị GPS khảo sát tuyến đường và số nhà Phường Chương Mỹ'" "$PLIST"
+          ICON_DST="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
+          if [ -f www/icon-192.png ]; then
+            sips -s format png -z 1024 1024 www/icon-192.png --out "$ICON_DST" || true
+          fi
+          if [ -f ios/App/Podfile ]; then
+            cd ios/App && pod install
+          fi
+      - name: Compile Unsigned ARM64 iOS App via Xcode
+        run: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+          else
+            xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+          fi
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry ../../Chuong_My_GIS_iOS_v1.0.ipa Payload
+          ls -lh ../../Chuong_My_GIS_iOS_v1.0.ipa
+      - name: Upload Compiled .ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Chuong_My_GIS_iOS_v1.0_IPA
+          path: Chuong_My_GIS_iOS_v1.0.ipa
+      - name: Publish Release with .ipa for Direct Download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-${{ github.run_number }}
+          name: Chuong My GIS iOS v1.0 (Build ${{ github.run_number }})
+          files: Chuong_My_GIS_iOS_v1.0.ipa

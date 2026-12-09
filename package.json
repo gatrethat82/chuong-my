@@ -1,0 +1,13 @@
+{
+  "name": "chuong-my-gis-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ứng dụng iOS Quản lý Tuyến đường & Số nhà Phường Chương Mỹ",
+  "dependencies": {
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/ios": "^6.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.0"
+  }
+}

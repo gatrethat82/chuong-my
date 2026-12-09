@@ -1,0 +1,10 @@
+{
+  "name": "GIS Đô Thị Phường Chương Mỹ",
+  "short_name": "Chương Mỹ GIS",
+  "description": "Phần mềm quản lý tuyến đường, hạ tầng kỹ thuật và số nhà Phường Chương Mỹ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary"
+}
